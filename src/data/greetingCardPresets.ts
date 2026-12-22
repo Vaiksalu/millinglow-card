@@ -228,8 +228,7 @@ export const GREETING_CARD_PRESETS: CardTemplatePreset[] = [
     defaultMotif: 'crystal-spruce',
     defaultLogoLockup: 'horizontal',
     copy: {
-      openingLine:
-        'Sometimes, the most beautiful things appear when the lights go out.',
+      openingLine: 'The magic begins when the lights go out.',
       buttonLabel: 'Make a wish...',
       resetLabel: 'Turn lights back on',
       eyebrow: '',
@@ -237,7 +236,7 @@ export const GREETING_CARD_PRESETS: CardTemplatePreset[] = [
       closingHighlight: 'Merry Christmas & a Glowing New Year!',
       paragraph1: 'A million reasons to shine.',
       paragraph2: '',
-      signOff: '',
+      signOff: 'With warm wishes,',
       senderName: 'Million Glow Trade',
     },
   },
