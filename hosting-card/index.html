@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Christmas Wish from Million Glow</title>
+<meta name="description" content="Sometimes, the most beautiful things appear when the lights go out. Interactive holiday greeting from Million Glow Trade." />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Christmas Wish from Million Glow" />
+<meta property="og:description" content="Touch anywhere on the card to illuminate your holiday greeting from Million Glow Trade." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Montserrat:wght@700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --accent: #78F3FF;
+      --secondary: #FFE2A8;
+      --aurora: #59E8D8;
+      --night-top: #070B12;
+      --night-bottom: #030508;
+    }
+    html, body {
+      height: 100%;
+      font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #DFD8CE;
+      color: #101820;
+      transition: background-color 1.25s cubic-bezier(0.16, 1, 0.3, 1), color 1.25s cubic-bezier(0.16, 1, 0.3, 1);
+      overflow-x: hidden;
+      cursor: pointer;
+    }
+    body.lights-off { background: #020B12; color: #F4F4F0; cursor: pointer; }
+    #star-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+    .frame-line {
+      position: fixed;
+      inset: clamp(12px, 2.2vw, 26px);
+      border: 1px solid rgba(16, 24, 32, 0.12);
+      pointer-events: none;
+      z-index: 2;
+      transition: border-color 1.2s ease;
+    }
+    body.lights-off .frame-line { border-color: rgba(255, 255, 255, 0.09); }
+
+    .corner-toggle {
+      position: fixed;
+      top: clamp(14px, 2.2vw, 28px);
+      right: clamp(14px, 2.2vw, 28px);
+      z-index: 20;
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid rgba(16, 24, 32, 0.14);
+      background: rgba(246, 245, 240, 0.55);
+      backdrop-filter: blur(8px);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      color: rgba(16, 24, 32, 0.72);
+      transition: border-color 0.6s ease, background-color 0.6s ease, color 0.6s ease, transform 0.25s ease;
+    }
+    .corner-toggle:hover { transform: scale(1.06); border-color: rgba(16, 24, 32, 0.32); color: #101820; }
+    body.lights-off .corner-toggle { border-color: rgba(255, 255, 255, 0.16); background: rgba(8, 12, 20, 0.45); color: var(--accent); }
+    body.lights-off .corner-toggle:hover { border-color: var(--accent); }
+    .toggle-icon { grid-area: 1 / 1; width: 15px; height: 15px; transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.55s ease; }
+    .icon-sun { opacity: 1; transform: rotate(0deg) scale(1); }
+    .icon-moon { opacity: 0; transform: rotate(-90deg) scale(0.5); }
+    body.lights-off .icon-sun { opacity: 0; transform: rotate(90deg) scale(0.5); }
+    body.lights-off .icon-moon { opacity: 1; transform: rotate(0deg) scale(1); }
+
+    /* Single iconic Million Glow Star crowning the Christmas tree apex (with 'Make a wish...' whisper beside it) */
+    .tree-star-anchor {
+      position: fixed;
+      left: 50%;
+      top: 14%;
+      transform: translate(-50%, -50%);
+      z-index: 15;
+      display: flex;
+      align-items: center;
+    }
+    .tree-star-btn {
+      width: 64px;
+      height: 72px;
+      border: none;
+      background: transparent;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .tree-star-btn:hover { transform: scale(1.12); }
+    .tree-star-btn:active { transform: scale(0.95); }
+    .tree-star-svg {
+      width: 38px;
+      height: auto;
+      display: block;
+      animation: starBreathe 3.4s ease-in-out infinite;
+      transition: filter 1.1s ease;
+    }
+    .tree-star-svg path { fill: #101820; transition: fill 1.1s ease; }
+    body.lights-off .tree-star-svg { animation: none; filter: drop-shadow(0 0 18px var(--accent)); }
+    body.lights-off .tree-star-svg path { fill: var(--accent); }
+
+    @keyframes starBreathe {
+      0%, 100% { transform: scale(1); filter: drop-shadow(0 0 6px rgba(16, 24, 32, 0.14)); }
+      50% { transform: scale(1.07); filter: drop-shadow(0 0 14px color-mix(in srgb, var(--accent) 44%, rgba(16, 24, 32, 0.16))); }
+    }
+    @keyframes wishWhisper {
+      0%, 100% { opacity: 0.6; transform: translateX(0); }
+      50% { opacity: 0.96; transform: translateX(3px); }
+    }
+
+    .wish-cue {
+      position: absolute;
+      left: calc(100% - 2px);
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      padding: 6px 4px;
+      font-family: 'Manrope', sans-serif;
+      font-size: clamp(12px, 2.8vw, 14px);
+      font-style: italic;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      color: rgba(16, 24, 32, 0.8);
+      white-space: nowrap;
+      cursor: pointer;
+      transition: opacity 0.7s ease, transform 0.7s ease, color 0.3s ease;
+    }
+    .wish-cue span { display: inline-block; animation: wishWhisper 3.4s ease-in-out infinite; }
+    .wish-cue:hover { color: #101820; }
+    body.lights-off .wish-cue { opacity: 0; transform: translate(10px, -50%); pointer-events: none; }
+
+    .stage {
+      position: relative;
+      z-index: 1;
+      height: 100dvh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding: clamp(24px, 4.5vh, 52px) clamp(22px, 6vw, 54px) clamp(56px, 14vh, 118px);
+      text-align: center;
+    }
+    .content-col {
+      width: 100%;
+      max-width: 520px;
+      height: 46dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .center-slot { position: relative; width: 100%; margin: auto 0; display: grid; place-items: center; }
+    .day-panel, .night-panel {
+      grid-area: 1 / 1;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transition: opacity 0.95s cubic-bezier(0.16, 1, 0.3, 1), transform 0.95s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .day-panel { opacity: 1; transform: translateY(0); }
+    body.lights-off .day-panel { opacity: 0; transform: translateY(-14px); pointer-events: none; }
+    .night-panel { opacity: 0; transform: translateY(18px); pointer-events: none; }
+    body.lights-off .night-panel { opacity: 1; transform: translateY(0); pointer-events: auto; }
+
+    .brand-tag { font-family: 'Montserrat', sans-serif; font-weight: 700; font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+    .opening-line { max-width: 18ch; font-size: clamp(19px, 4.6vw, 34px); font-weight: 600; line-height: 1.24; letter-spacing: -0.02em; text-wrap: balance; }
+
+    /* Greeting emerges slowly AFTER the shooting star arcs across the sky and awakens the glowing tree */
+    .reveal-item { opacity: 0; transform: translateY(16px); transition: opacity 1.15s cubic-bezier(0.16, 1, 0.3, 1), transform 1.15s cubic-bezier(0.16, 1, 0.3, 1); }
+    body.lights-off .reveal-item { opacity: 1; transform: translateY(0); }
+    body.lights-off .reveal-1 { transition-delay: 2.05s; }
+    body.lights-off .reveal-2 { transition-delay: 2.25s; }
+    body.lights-off .reveal-3 { transition-delay: 2.6s; }
+    body.lights-off .reveal-4 { transition-delay: 2.8s; }
+    body.lights-off .reveal-5 { transition-delay: 3.05s; }
+
+    .greeting-p { margin-top: 12px; font-size: clamp(14px, 3.6vw, 18.5px); line-height: 1.54; color: #DCE8F4; text-wrap: balance; max-width: 34ch; }
+    .greeting-p + .greeting-p { margin-top: 10px; color: #CBD5E1; }
+    .highlight { max-width: 16ch; margin-top: 0; font-size: clamp(21px, 5vw, 34px); font-weight: 600; line-height: 1.18; letter-spacing: -0.018em; color: #F8FAFC; text-wrap: balance; text-shadow: 0 0 24px color-mix(in srgb, var(--accent) 48%, transparent); }
+    .signature-lockup {
+      margin-top: clamp(18px, 3vh, 28px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .sign-divider {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--accent);
+      margin-bottom: clamp(14px, 2.2vh, 20px);
+    }
+    .sign-divider-line {
+      height: 1px;
+      width: clamp(38px, 7vw, 72px);
+      background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 55%, transparent));
+    }
+    .sign-divider-line--right {
+      width: clamp(56px, 10vw, 104px);
+      background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, transparent), transparent);
+    }
+    .signoff { margin-top: 0; font-size: clamp(12px, 2.8vw, 13.5px); font-style: italic; color: #B8C4D0; }
+    .sender { margin-top: 0px; font-family: 'Montserrat', sans-serif; font-weight: 700; font-size: clamp(10px, 2.2vw, 12px); letter-spacing: 0.34em; word-spacing: 0.45em; text-transform: uppercase; color: color-mix(in srgb, var(--accent) 90%, #DCE8F4); }
+    .brand-logo-slot { flex-shrink: 0; padding-top: clamp(14px, 2.4vh, 26px); }
+
+    .brand-logo { display: block; flex-shrink: 0; opacity: 0.9; transition: filter 1.2s ease, opacity 1.2s ease; }
+    .brand-logo--horizontal { height: clamp(19px, 2.8vw, 26px); width: auto; }
+    .brand-logo--stacked { height: clamp(44px, 6.8vw, 62px); width: auto; }
+    .brand-logo--group6 { height: clamp(22px, 3.3vw, 29px); width: auto; }
+    .brand-logo .mg-word, .brand-logo .mg-facets, .brand-logo .mg-tagline { fill: #101820; transition: fill 1.1s ease; }
+    body.lights-off .brand-logo { opacity: 0.96; filter: drop-shadow(0 0 12px color-mix(in srgb, var(--accent) 38%, transparent)); }
+    body.lights-off .brand-logo .mg-word { fill: #F4F4F0; }
+    body.lights-off .brand-logo .mg-facets, body.lights-off .brand-logo .mg-tagline { fill: var(--accent); }
+
+    /* Widescreen 2-column editorial split: tree left; greeting centered in upper-middle sky & logo anchored cleanly above snowdrifts */
+    @media (min-aspect-ratio: 5/4) and (min-width: 780px) {
+      .tree-star-anchor { left: 28.5%; top: 14.8%; }
+      .stage { align-items: flex-end; justify-content: flex-start; padding: clamp(32px, 8vh, 84px) clamp(56px, 8vw, 120px) clamp(78px, 22vh, 200px) 0; text-align: left; }
+      .content-col { width: 45%; max-width: 480px; height: 100%; align-items: flex-start; }
+      .center-slot { justify-items: start; } .day-panel, .night-panel, .signature-lockup { align-items: flex-start; } .sign-divider-line--left { display: none; }
+      .opening-line { font-size: clamp(22px, 2.6vw, 35px); max-width: 19ch; }
+      .greeting-p { font-size: clamp(14px, 1.4vw, 18px); }
+      .highlight { font-size: clamp(23px, 2.65vw, 35px); max-width: 15.5ch; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="star-canvas" aria-hidden="true"></canvas>
+  <div class="frame-line" aria-hidden="true"></div>
+
+  <button id="corner-toggle" class="corner-toggle" type="button" aria-label="Toggle day and night">
+    <svg class="toggle-icon icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="4"></circle>
+      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+    </svg>
+    <svg class="toggle-icon icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+    </svg>
+  </button>
+
+  <div class="tree-star-anchor">
+    <button id="tree-star-btn" class="tree-star-btn" type="button" aria-label="Make a wish — awaken the light">
+      <svg class="tree-star-svg" viewBox="0 0 52 64" preserveAspectRatio="xMidYMid meet" fill="none" aria-hidden="true">
+        <path d="M26 0L52 16V31L41 24V13L26 21L11 13V24L0 31V16L26 0Z" />
+        <path d="M26 64L0 48V33L11 40V51L26 43L41 51V40L52 33L52 48L26 64Z" />
+      </svg>
+    </button>
+    <button id="wish-cue-btn" class="wish-cue" type="button"><span>Make a wish...</span></button>
+  </div>
+
+  <main class="stage">
+    <div class="content-col">
+      <div class="center-slot">
+        <section class="day-panel" aria-label="Opening message">
+          <h1 class="opening-line">Sometimes, the most beautiful things appear when the lights go out.</h1>
+        </section>
+
+        <section class="night-panel" aria-label="Holiday greeting">
+          
+          <h2 class="highlight reveal-item reveal-2">Merry Christmas &amp; a Glowing New Year!</h2>
+          <p class="greeting-p reveal-item reveal-3">A million reasons to shine.</p>
+          
+          <div class="signature-lockup reveal-item reveal-5">
+            <div class="sign-divider" aria-hidden="true">
+              <span class="sign-divider-line sign-divider-line--left"></span>
+              <svg width="7" height="11" viewBox="0 0 16 26" fill="currentColor"><path d="M8 0L16 13L8 26L0 13Z"/></svg>
+              <span class="sign-divider-line sign-divider-line--right"></span>
+            </div>
+            
+            <p class="sender">Million Glow Trade</p>
+          </div>
+        </section>
+      </div>
+
+      <div class="brand-logo-slot">
+        <svg class="brand-logo brand-logo--horizontal" viewBox="0 0 368 64" preserveAspectRatio="xMidYMid meet" fill="none" aria-label="Million Glow">
+    <g class="mg-facets">
+      <path d="M26 0L52 16V31L41 24V13L26 21L11 13V24L0 31V16L26 0Z" />
+      <path d="M26 64L0 48V33L11 40V51L26 43L41 51V40L52 33L52 48L26 64Z" />
+    </g>
+    <g class="mg-word" transform="translate(74, 20.5)"><path d="M17 0L34 10V23L28.8 19.8V11.6L17 17.6L5.2 11.6V19.8L0 23V10L17 0Z" /><path d="M56 10H61V31H56V10Z" transform="translate(-15, -9)" /><path d="M66 10H71V25.9688H81V31H66V10Z" transform="translate(-13.5, -9)" /><path d="M85 10H90V25.9688H100V31H85V10Z" transform="translate(-12.5, -9)" /><path d="M104 10H109V31H104V10Z" transform="translate(-11, -9)" /><path d="M123.5 10C120.715 10 118.045 11.1062 116.075 13.0754C114.106 15.0445 113 17.7152 113 20.5C113 23.2848 114.106 25.9555 116.075 27.9246C118.045 29.8938 120.715 31 123.5 31C126.285 31 128.955 29.8938 130.925 27.9246C132.894 25.9555 134 23.2848 134 20.5C134 17.7152 132.894 15.0445 130.925 13.0754C128.955 11.1062 126.285 10 123.5 10ZM123.5 14.83C125.004 14.83 126.446 15.4274 127.509 16.4907C128.573 17.554 129.17 18.9962 129.17 20.5C129.17 22.0038 128.573 23.446 127.509 24.5093C126.446 25.5726 125.004 26.17 123.5 26.17C121.996 26.17 120.554 25.5726 119.491 24.5093C118.427 23.446 117.83 22.0038 117.83 20.5C117.83 18.9962 118.427 17.554 119.491 16.4907C120.554 15.4274 121.996 14.83 123.5 14.83Z" transform="translate(-9, -9)" /><path d="M138 31V10L152 21V10L154 10L157 10V31L143 20V31H140.5L138 31Z" transform="translate(-7, -9)" /><path d="M198.965 14.2878C197.45 12.2229 195.232 10.7831 192.729 10.2394C190.226 9.69563 187.611 10.0854 185.376 11.3354C183.14 12.5854 181.439 14.6093 180.591 17.0263C179.744 19.4433 179.809 22.0867 180.775 24.4589C181.741 26.8311 183.54 28.7685 185.835 29.9066C188.129 31.0446 190.76 31.3047 193.233 30.638C195.706 29.9713 197.85 28.4237 199.262 26.2865C200.673 24.1493 201.255 21.5699 200.897 19.0338H190.691V23.2338H196.025C195.471 24.3218 194.58 25.2018 193.486 25.7429C192.391 26.284 191.151 26.4574 189.95 26.2371C188.749 26.0169 187.651 25.4149 186.82 24.5206C185.989 23.6263 185.468 22.4875 185.336 21.2737C185.204 20.0598 185.467 18.8357 186.087 17.7835C186.706 16.7313 187.649 15.9072 188.774 15.4338C189.9 14.9603 191.148 14.8628 192.333 15.1558C193.519 15.4487 194.578 16.1165 195.353 17.0598L198.965 14.2878Z" transform="translate(-6, -9)" /><path d="M205 10H210V25.9688H220V31H205V10Z" transform="translate(-3.5, -9)" /><path d="M232.5 10C229.715 10 227.045 11.1062 225.075 13.0754C223.106 15.0445 222 17.7152 222 20.5C222 23.2848 223.106 25.9555 225.075 27.9246C227.045 29.8938 229.715 31 232.5 31C235.285 31 237.955 29.8938 239.925 27.9246C241.894 25.9555 243 23.2848 243 20.5C243 17.7152 241.894 15.0445 239.925 13.0754C237.955 11.1062 235.285 10 232.5 10ZM232.5 14.83C234.004 14.83 235.446 15.4274 236.509 16.4907C237.573 17.554 238.17 18.9962 238.17 20.5C238.17 22.0038 237.573 23.446 236.509 24.5093C235.446 25.5726 234.004 26.17 232.5 26.17C230.996 26.17 229.554 25.5726 228.491 24.5093C227.427 23.446 226.83 22.0038 226.83 20.5C226.83 18.9962 227.427 17.554 228.491 16.4907C229.554 15.4274 230.996 14.83 232.5 14.83Z" transform="translate(-1, -9)" /><path d="M17 23L0 13V0L5.2 3.2V11.4L17 5.4L28.8 11.4V3.2L34 0V13L17 23Z" transform="translate(249, 0)" /></g>
+  </svg>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById('star-canvas');
+      const ctx = canvas.getContext('2d');
+      const colors = ["#38F2FF","#FFE2A8","#FFF4D6","#8FC9FF"];
+      const motif = "crystal-spruce";
+      const accent = "#78F3FF";
+      const secondary = "#FFE2A8";
+      const auroraTint = "#59E8D8";
+      let lightsOff = false;
+      let wishProgress = 0;
+      let lastNow = performance.now();
+      const sparks = [];
+      const meteors = [];
+
+      function smoothstep(e0, e1, x) {
+        const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+        return t * t * (3 - 2 * t);
+      }
+
+      function hash(n) {
+        const v = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+        return v - Math.floor(v);
+      }
+
+      const crystals = Array.from({ length: 190 }, (_, i) => ({
+        x: Math.random(),
+        y: Math.random(),
+        size: 0.85 + Math.pow(Math.random(), 2.1) * 2.3,
+        color: colors[i % colors.length],
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.5 + Math.random() * 1.15,
+        brightness: 0.35 + Math.random() * 0.65,
+        drift: 0.01 + Math.random() * 0.016
+      }));
+
+      const spruceGrains = Array.from({ length: 640 }, (_, i) => {
+        const u = Math.pow(hash(i * 4.71 + 1.3), 0.62);
+        const tf = u * 10;
+        const frac = tf - Math.floor(tf);
+        const sign = hash(i * 13.37 + 2.9) > 0.5 ? 1 : -1;
+        const mag = Math.pow(hash(i * 9.13 + 5.7), 0.56);
+        const nx = sign * mag * (0.64 + 0.36 * Math.pow(frac, 0.78));
+        const edge = Math.min(1, Math.abs(nx));
+        const roleRoll = hash(i * 23.17 + 7.1);
+        const role = edge > 0.56 ? (roleRoll < 0.74 ? 0 : roleRoll < 0.92 ? 2 : 1) : edge < 0.34 ? (roleRoll < 0.58 ? 1 : roleRoll < 0.84 ? 2 : 0) : (roleRoll < 0.46 ? 0 : roleRoll < 0.8 ? 1 : 2);
+        const sRoll = hash(i * 31.7 + 3.1);
+        return {
+          u, nx, edge, role,
+          nyDip: Math.pow(edge, 1.35) * 0.042 * (0.35 + 0.65 * u) + (hash(i * 17.9) - 0.5) * 0.02,
+          size: 0.9 + Math.pow(sRoll, 2.0) * 2.4,
+          isStar: sRoll > 0.935 && (role === 1 || edge > 0.62),
+          phase: hash(i * 11.1 + 8.4) * Math.PI * 2,
+          speed: 0.9 + hash(i * 6.3 + 1.9) * 1.6
+        };
+      });
+
+      const snowSparkles = Array.from({ length: 280 }, (_, i) => ({
+        x: hash(i * 7.13 + 2.4),
+        layer: i % 5 === 0 ? 0 : i % 3 === 0 ? 1 : 2,
+        depth: Math.pow(hash(i * 15.7 + 9.1), 1.45),
+        role: hash(i * 27.3 + 4.8) < 0.68 ? 0 : 1,
+        size: 0.8 + Math.pow(hash(i * 19.1 + 6.2), 2.1) * 2.1,
+        phase: hash(i * 12.7 + 3.3) * Math.PI * 2,
+        speed: 0.8 + hash(i * 5.9 + 1.1) * 1.5
+      }));
+
+      function hexRgb(hex) {
+        const n = parseInt(hex.replace('#', ''), 16);
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      }
+      function mixHex(a, b, t) {
+        const c1 = hexRgb(a), c2 = hexRgb(b);
+        return 'rgb(' + Math.round(c1[0] + (c2[0] - c1[0]) * t) + ',' + Math.round(c1[1] + (c2[1] - c1[1]) * t) + ',' + Math.round(c1[2] + (c2[2] - c1[2]) * t) + ')';
+      }
+      const [ar, ag, ab] = hexRgb(accent);
+      const [sr, sg, sb] = hexRgb(secondary);
+      const [tr, tg, tb] = hexRgb(auroraTint);
+
+      function isWideViewport() {
+        return window.innerWidth >= 780 && window.innerWidth / window.innerHeight >= 1.25;
+      }
+
+      function ridgeY(u, layer, h, wide) {
+        const bf = wide ? (layer === 0 ? 0.835 : layer === 1 ? 0.875 : 0.915) : (layer === 0 ? 0.865 : layer === 1 ? 0.905 : 0.94);
+        const amp = h * (wide ? 0.042 : 0.028);
+        if (layer === 0) return h * bf - Math.sin(u * Math.PI * 2.1 + 0.45) * amp * 0.95 - Math.cos(u * Math.PI * 3.8 - 0.8) * amp * 0.48;
+        if (layer === 1) return h * bf - Math.sin(u * Math.PI * 2.6 - 0.7) * amp * 0.82 + Math.cos(u * Math.PI * 4.5 + 0.4) * amp * 0.36;
+        return h * bf - Math.sin(u * Math.PI * 3.1 + 1.2) * amp * 0.72 - Math.cos(u * Math.PI * 1.7 - 0.4) * amp * 0.45;
+      }
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = window.innerWidth * dpr;
+        canvas.height = window.innerHeight * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      function drawCrystal(x, y, r, color, alpha, spikes) {
+        if (alpha <= 0.01) return;
+        const [cr, cg, cb] = hexRgb(color);
+        const haloR = r * (spikes ? 5.5 : 4.2);
+        const grad = ctx.createRadialGradient(x, y, 0, x, y, haloR);
+        grad.addColorStop(0, 'rgba(' + cr + ',' + cg + ',' + cb + ',' + (alpha * 0.48).toFixed(3) + ')');
+        grad.addColorStop(1, 'rgba(' + cr + ',' + cg + ',' + cb + ',0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.arc(x, y, haloR, 0, Math.PI * 2); ctx.fill();
+        if (spikes) {
+          const len = r * 4.8;
+          ctx.strokeStyle = 'rgba(255,255,255,' + (alpha * 0.65).toFixed(3) + ')';
+          ctx.lineWidth = Math.max(0.7, r * 0.28);
+          ctx.beginPath(); ctx.moveTo(x - len, y); ctx.lineTo(x + len, y); ctx.moveTo(x, y - len); ctx.lineTo(x, y + len); ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(255,255,255,' + Math.min(1, alpha * 0.96).toFixed(2) + ')';
+        ctx.beginPath();
+        ctx.moveTo(x, y - r * 1.15); ctx.lineTo(x + r * 0.7, y); ctx.lineTo(x, y + r * 1.15); ctx.lineTo(x - r * 0.7, y);
+        ctx.closePath(); ctx.fill();
+      }
+
+      function drawDayTree(cx, topY, botY, maxR, dayA) {
+        const treeH = botY - topY;
+        const gnd = ctx.createRadialGradient(cx, botY + 4, maxR * 0.08, cx, botY + 4, maxR * 1.15);
+        gnd.addColorStop(0, 'rgba(16,24,32,' + (dayA * 0.11).toFixed(3) + ')');
+        gnd.addColorStop(1, 'rgba(16,24,32,0)');
+        ctx.fillStyle = gnd;
+        ctx.beginPath(); ctx.ellipse(cx, botY + 4, maxR * 1.1, maxR * 0.16, 0, 0, Math.PI * 2); ctx.fill();
+
+        const layers = 5;
+        for (let i = 0; i < layers; i++) {
+          const tTop = i === 0 ? 0 : (i * 0.72) / layers;
+          const tBot = Math.min(1, (i + 1.08) / (layers + 0.08));
+          const y0 = topY + tTop * treeH;
+          const y1 = topY + tBot * treeH;
+          const hw = Math.pow((i + 1) / layers, 0.94) * maxR;
+          const dip = hw * 0.14;
+          const fg = ctx.createLinearGradient(cx - hw, y0, cx + hw, y1);
+          fg.addColorStop(0, 'rgba(16,24,32,' + (dayA * (0.045 + i * 0.008)).toFixed(3) + ')');
+          fg.addColorStop(0.5, 'rgba(22,34,44,' + (dayA * (0.095 + i * 0.012)).toFixed(3) + ')');
+          fg.addColorStop(1, 'rgba(16,24,32,' + (dayA * (0.04 + i * 0.006)).toFixed(3) + ')');
+          ctx.fillStyle = fg;
+          ctx.beginPath(); ctx.moveTo(cx, y0); ctx.lineTo(cx + hw, y1); ctx.quadraticCurveTo(cx, y1 - dip, cx - hw, y1); ctx.closePath(); ctx.fill();
+
+          ctx.strokeStyle = 'rgba(16,24,32,' + (dayA * 0.24).toFixed(3) + ')';
+          ctx.lineWidth = 1.1;
+          ctx.beginPath(); ctx.moveTo(cx - hw, y1); ctx.quadraticCurveTo(cx, y1 - dip * 1.35, cx + hw, y1); ctx.stroke();
+
+          ctx.fillStyle = 'rgba(16,24,32,' + (dayA * 0.28).toFixed(3) + ')';
+          ctx.beginPath();
+          ctx.arc(cx - hw * 0.94, y1 - dip * 0.12, 1.6, 0, Math.PI * 2);
+          ctx.arc(cx + hw * 0.94, y1 - dip * 0.12, 1.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.strokeStyle = 'rgba(16,24,32,' + (dayA * 0.22).toFixed(3) + ')';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(cx, topY - 4); ctx.lineTo(cx, botY + 2); ctx.stroke();
+      }
+
+      function drawCrystalSpruceHtml(w, h, minDim, wide, starX, starY, darkness, treeCascade, skyCascade, t) {
+        const dayA = 1 - darkness;
+        const sf = minDim / 1080;
+        const skyGrad = ctx.createLinearGradient(0, 0, w * 0.6, h);
+        skyGrad.addColorStop(0, mixHex('#C7BEB2', '#020B12', darkness));
+        skyGrad.addColorStop(0.54, mixHex('#E7E0D6', '#041A24', darkness));
+        skyGrad.addColorStop(1, mixHex('#D7D0C5', '#01070C', darkness));
+        ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, w, h);
+
+        if (dayA > 0.01) {
+          ctx.save();
+          const beams = [
+            { x0: -w * 0.08, y0: h * 0.04, x1: w * 0.48, y1: h * 0.78, lw: minDim * 0.19, op: 0.28 },
+            { x0: w * 0.06, y0: -h * 0.06, x1: w * 0.56, y1: h * 0.62, lw: minDim * 0.14, op: 0.22 }
+          ];
+          beams.forEach(function (bm) {
+            const bg = ctx.createLinearGradient(bm.x0, bm.y0, bm.x1, bm.y1);
+            bg.addColorStop(0, 'rgba(255,245,222,' + (dayA * bm.op).toFixed(3) + ')');
+            bg.addColorStop(1, 'rgba(255,248,232,0)');
+            ctx.strokeStyle = bg; ctx.lineWidth = bm.lw; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(bm.x0, bm.y0); ctx.lineTo(bm.x1, bm.y1); ctx.stroke();
+          });
+          ctx.restore();
+        }
+
+        if (skyCascade > 0.01) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          [0.24, 0.34, 0.18].forEach(function (yb, idx) {
+            ctx.beginPath();
+            for (let i = 0; i <= 28; i++) {
+              const u = i / 28;
+              const y = h * (yb - u * 0.13) + Math.sin(u * Math.PI * (1.4 + idx * 0.35) + t * (idx % 2 === 0 ? 0.24 : -0.19) + idx) * h * 0.045;
+              if (i === 0) ctx.moveTo(u * w, y); else ctx.lineTo(u * w, y);
+            }
+            for (let i = 28; i >= 0; i--) {
+              const u = i / 28;
+              const y = h * (yb - u * 0.13) + Math.sin(u * Math.PI * (1.4 + idx * 0.35) + t * (idx % 2 === 0 ? 0.24 : -0.19) + idx) * h * 0.045 - h * 0.18 * (0.4 + 0.6 * Math.sin(u * Math.PI));
+              ctx.lineTo(u * w, y);
+            }
+            ctx.closePath();
+            const agd = ctx.createLinearGradient(0, h * 0.02, 0, h * 0.42);
+            agd.addColorStop(0, 'rgba(' + ar + ',' + ag + ',' + ab + ',0)');
+            agd.addColorStop(0.75, 'rgba(' + (idx === 1 ? tr : ar) + ',' + (idx === 1 ? tg : ag) + ',' + (idx === 1 ? tb : ab) + ',' + (skyCascade * (0.26 - idx * 0.05)).toFixed(3) + ')');
+            agd.addColorStop(1, 'rgba(' + ar + ',' + ag + ',' + ab + ',0)');
+            ctx.fillStyle = agd; ctx.fill();
+          });
+          ctx.restore();
+
+          crystals.forEach(function (c, i) {
+            if (c.y > 0.85) return;
+            const dist = Math.min(1, Math.hypot(c.x - starX / w, c.y - starY / h) / 1.15);
+            const wake = smoothstep(dist * 0.56, dist * 0.56 + 0.32, skyCascade);
+            if (wake <= 0.01) return;
+            const pulse = 0.55 + 0.45 * Math.sin(t * c.speed + c.phase);
+            drawCrystal(c.x * w, c.y * h, c.size * 0.85, i % 3 === 0 ? secondary : accent, wake * c.brightness * pulse * 0.8, i % 36 === 0);
+          });
+        }
+
+        function drawHill(layer) {
+          ctx.save();
+          ctx.beginPath(); ctx.moveTo(0, h);
+          for (let i = 0; i <= 36; i++) { const u = i / 36; ctx.lineTo(u * w, ridgeY(u, layer, h, wide)); }
+          ctx.lineTo(w, h); ctx.closePath();
+          const hg = ctx.createLinearGradient(0, h * 0.78, 0, h);
+          hg.addColorStop(0, mixHex(layer === 2 ? '#FFFFFF' : '#F7F3EC', layer === 2 ? '#0B3344' : '#07222F', darkness));
+          hg.addColorStop(0.4, mixHex('#E4DDD2', '#041621', darkness));
+          hg.addColorStop(1, mixHex('#C6BEB2', '#01070C', darkness));
+          ctx.fillStyle = hg; ctx.fill();
+          ctx.beginPath();
+          for (let i = 0; i <= 36; i++) { const u = i / 36; const y = ridgeY(u, layer, h, wide); if (i === 0) ctx.moveTo(u * w, y); else ctx.lineTo(u * w, y); }
+          if (dayA > 0.02) { ctx.strokeStyle = 'rgba(255,252,244,' + (dayA * (layer === 2 ? 0.9 : 0.6)).toFixed(3) + ')'; ctx.lineWidth = layer === 2 ? 2.8 : 1.8; ctx.stroke(); }
+          const rGlow = smoothstep(0.45, 0.95, treeCascade);
+          if (rGlow > 0.02) { ctx.strokeStyle = 'rgba(' + ar + ',' + ag + ',' + ab + ',' + (rGlow * (layer === 2 ? 0.48 : 0.25)).toFixed(3) + ')'; ctx.lineWidth = layer === 2 ? 2.4 : 1.5; ctx.stroke(); }
+          ctx.restore();
+        }
+        drawHill(0); drawHill(1);
+
+        const topY = starY + 19 * Math.max(0.75, sf);
+        const botY = wide ? h * 0.895 : h * 0.46;
+        const treeH = botY - topY;
+        const maxR = minDim * (wide ? 0.335 : 0.235);
+
+        for (let tier = 0; tier < 10; tier++) {
+          const t0 = tier === 0 ? 0 : (tier * 0.84) / 10;
+          const t1 = Math.min(1, (tier + 1.18) / 10.18);
+          const y0 = topY + t0 * treeH, y1 = topY + t1 * treeH;
+          const hw = Math.pow((tier + 1) / 10, 0.96) * maxR, droop = hw * 0.18;
+          ctx.beginPath();
+          ctx.moveTo(starX, y0);
+          ctx.quadraticCurveTo(starX + hw * 0.48, y0 + (y1 - y0) * 0.56, starX + hw, y1 + droop * 0.32);
+          ctx.quadraticCurveTo(starX + hw * 0.62, y1 + droop * 0.04, starX + hw * 0.35, y1 + droop * 0.42);
+          ctx.quadraticCurveTo(starX, y1 - droop * 0.14, starX - hw * 0.35, y1 + droop * 0.42);
+          ctx.quadraticCurveTo(starX - hw * 0.62, y1 + droop * 0.04, starX - hw, y1 + droop * 0.32);
+          ctx.quadraticCurveTo(starX - hw * 0.48, y0 + (y1 - y0) * 0.56, starX, y0);
+          ctx.closePath();
+          if (dayA > 0.02) {
+            const dg = ctx.createLinearGradient(starX - hw, y0, starX + hw, y1);
+            dg.addColorStop(0, 'rgba(255,253,248,' + (dayA * 0.86).toFixed(3) + ')');
+            dg.addColorStop(0.55, 'rgba(220,212,200,' + (dayA * 0.78).toFixed(3) + ')');
+            dg.addColorStop(1, 'rgba(84,80,76,' + (dayA * 0.48).toFixed(3) + ')');
+            ctx.fillStyle = dg; ctx.fill();
+            ctx.strokeStyle = 'rgba(255,252,244,' + (dayA * 0.7).toFixed(3) + ')'; ctx.lineWidth = 1.1; ctx.stroke();
+          }
+          if (darkness > 0.02) {
+            ctx.fillStyle = 'rgba(4,16,24,' + (darkness * 0.92).toFixed(3) + ')'; ctx.fill();
+            const tw = smoothstep(((tier + 0.5) / 10) * 0.64, ((tier + 0.5) / 10) * 0.64 + 0.26, treeCascade);
+            if (tw > 0.01) {
+              const eg = ctx.createLinearGradient(starX - hw, y1, starX + hw, y1);
+              eg.addColorStop(0, 'rgba(' + ar + ',' + ag + ',' + ab + ',' + (tw * 0.6).toFixed(3) + ')');
+              eg.addColorStop(0.5, 'rgba(' + sr + ',' + sg + ',' + sb + ',' + (tw * 0.48).toFixed(3) + ')');
+              eg.addColorStop(1, 'rgba(' + ar + ',' + ag + ',' + ab + ',' + (tw * 0.6).toFixed(3) + ')');
+              ctx.strokeStyle = eg; ctx.lineWidth = 1.4; ctx.stroke();
+            }
+          }
+        }
+
+        const fl = ctx.createRadialGradient(starX, topY, 0, starX, topY, 38);
+        fl.addColorStop(0, 'rgba(255,255,255,' + Math.max(dayA * 0.6, darkness * 0.92).toFixed(2) + ')');
+        fl.addColorStop(0.4, darkness > 0.4 ? 'rgba(' + ar + ',' + ag + ',' + ab + ',0.5)' : 'rgba(255,240,198,0.5)');
+        fl.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = fl; ctx.beginPath(); ctx.arc(starX, topY, 38, 0, Math.PI * 2); ctx.fill();
+
+        spruceGrains.forEach(function (g, i) {
+          const cw = Math.pow(g.u, 0.96) * maxR;
+          const px = starX + g.nx * cw;
+          const py = topY + g.u * treeH + g.nyDip * treeH;
+          const tw = 0.56 + 0.44 * Math.sin(t * g.speed + g.phase);
+          if (dayA > 0.03) {
+            ctx.fillStyle = g.role === 1 ? 'rgba(255,232,174,' + (dayA * (0.48 + 0.44 * tw)).toFixed(3) + ')' : g.edge > 0.52 || g.role === 0 ? 'rgba(255,254,250,' + (dayA * (0.58 + 0.38 * tw)).toFixed(3) + ')' : 'rgba(96,94,90,' + (dayA * 0.34).toFixed(3) + ')';
+            ctx.beginPath(); ctx.arc(px, py, g.size * (0.68 + 0.32 * tw), 0, Math.PI * 2); ctx.fill();
+          }
+          if (treeCascade > 0.01) {
+            const st = g.u * 0.68 + hash(i * 19.7) * 0.07;
+            const wk = smoothstep(st, st + 0.22, treeCascade);
+            if (wk <= 0.01) return;
+            const flare = Math.sin(wk * Math.PI) * (1 - smoothstep(0.92, 1, treeCascade));
+            const col = flare > 0.48 ? '#FFF8DC' : g.role === 0 ? accent : g.role === 1 ? secondary : '#DDFDFF';
+            drawCrystal(px, py, g.size * (1 + flare * 0.5), col, Math.min(1, wk * tw + flare * 0.35), g.isStar || flare > 0.55);
+          }
+        });
+
+        drawHill(2);
+        const driftW = smoothstep(0.52, 0.96, treeCascade);
+        snowSparkles.forEach(function (sp) {
+          const ry = ridgeY(sp.x, sp.layer, h, wide);
+          const py = ry + sp.depth * (h - ry) * 0.92;
+          const px = sp.x * w;
+          const tw = 0.42 + 0.58 * Math.sin(t * sp.speed + sp.phase);
+          if (dayA > 0.04) {
+            ctx.fillStyle = sp.role === 1 ? 'rgba(255,238,194,' + (dayA * tw * 0.78).toFixed(3) + ')' : 'rgba(255,255,255,' + (dayA * tw * 0.9).toFixed(3) + ')';
+            ctx.beginPath(); ctx.arc(px, py, sp.size * 0.85, 0, Math.PI * 2); ctx.fill();
+          }
+          if (driftW > 0.02) {
+            const d = Math.abs(sp.x - starX / w);
+            const lw = smoothstep(d * 0.52, d * 0.52 + 0.38, driftW);
+            if (lw > 0.01) drawCrystal(px, py, sp.size * 0.85, sp.role === 0 ? accent : secondary, lw * tw * 0.88, false);
+          }
+        });
+      }
+
+      function spawnSparks(px, py, count) {
+        const now = performance.now() * 0.001;
+        for (let i = 0; i < count; i++) {
+          sparks.push({
+            x: px + (Math.random() - 0.5) * 0.018,
+            y: py + (Math.random() - 0.5) * 0.018,
+            vx: (Math.random() - 0.5) * 0.028,
+            vy: -0.01 - Math.random() * 0.026,
+            born: now,
+            life: 1.1 + Math.random() * 0.9,
+            size: 1.3 + Math.random() * 1.9,
+            color: colors[Math.floor(Math.random() * colors.length)]
+          });
+        }
+        if (sparks.length > 150) sparks.splice(0, sparks.length - 150);
+      }
+
+      function drawHeroWishShootingStarHtml(w, h, wide, wp, t) {
+        if (wp <= 0.008 || wp >= 0.92) return;
+        const flightU = smoothstep(0.01, 0.36, wp);
+        const trailFade = 1 - smoothstep(0.56, 0.9, wp);
+        if (flightU <= 0.005 || trailFade <= 0.005) return;
+        const sf = Math.min(w, h) / 900;
+        const p0x = w * (wide ? 0.94 : 0.96), p0y = h * (wide ? 0.08 : 0.055);
+        const p1x = w * (wide ? 0.54 : 0.52), p1y = h * (wide ? 0.025 : 0.012);
+        const p2x = w * (wide ? 0.05 : 0.04), p2y = h * (wide ? 0.25 : 0.21);
+        function evalArc(u) {
+          const inv = 1 - u;
+          return { x: inv * inv * p0x + 2 * inv * u * p1x + u * u * p2x, y: inv * inv * p0y + 2 * inv * u * p1y + u * u * p2y };
+        }
+        ctx.save();
+        for (let i = 0; i < 60; i++) {
+          const pu = 0.025 + (i / 59) * 0.94;
+          if (flightU < pu) continue;
+          const age = Math.max(0, wp - (0.01 + pu * 0.35));
+          const lf = Math.max(0, 1 - age / 0.58) * trailFade;
+          if (lf <= 0.01) continue;
+          const base = evalArc(pu);
+          const h1 = hash(i * 17.3 + 4.1), h2 = hash(i * 29.7 + 9.3), h3 = hash(i * 43.1 + 1.7);
+          const px = base.x + (h1 - 0.5) * 30 * sf * (0.25 + age * 2.2);
+          const py = base.y + (h2 - 0.32) * 24 * sf * (0.25 + age * 2.0) + age * 44 * sf;
+          const tw = 0.52 + 0.48 * Math.sin(t * (4.2 + h3 * 4.5) + i * 1.9);
+          const al = Math.min(1, lf * tw * (0.68 + h3 * 0.45));
+          const sz = (1.2 + h3 * 2.3) * Math.max(0.75, sf) * (0.65 + 0.35 * lf);
+          const col = i % 3 === 0 ? '#FFFFFF' : i % 3 === 1 ? secondary : accent;
+          drawCrystal(px, py, sz, col, al, i % 5 === 0);
+        }
+        if (flightU > 0.01 && flightU < 0.995) {
+          const ha = Math.sin(flightU * Math.PI);
+          const tLen = 0.34 * Math.sin(Math.min(1, flightU * 1.25) * Math.PI * 0.5);
+          const tStart = Math.max(0, flightU - tLen);
+          ctx.lineCap = 'round';
+          for (let s = 0; s < 16; s++) {
+            const a = evalArc(tStart + (s / 16) * (flightU - tStart));
+            const b = evalArc(tStart + ((s + 1) / 16) * (flightU - tStart));
+            const fr = (s + 1) / 16;
+            ctx.strokeStyle = 'rgba(' + ar + ',' + ag + ',' + ab + ',' + (fr * fr * ha * 0.44).toFixed(3) + ')';
+            ctx.lineWidth = (1.4 + fr * 9.5) * Math.max(0.75, sf);
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+            ctx.strokeStyle = 'rgba(' + sr + ',' + sg + ',' + sb + ',' + (fr * fr * ha * 0.74).toFixed(3) + ')';
+            ctx.lineWidth = (0.8 + fr * 4.4) * Math.max(0.75, sf);
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+            ctx.strokeStyle = 'rgba(255,255,255,' + (fr * fr * fr * ha * 0.96).toFixed(3) + ')';
+            ctx.lineWidth = (0.5 + fr * 2.0) * Math.max(0.75, sf);
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+          }
+          const head = evalArc(flightU);
+          const hr = 42 * Math.max(0.75, sf);
+          const hg = ctx.createRadialGradient(head.x, head.y, 0, head.x, head.y, hr);
+          hg.addColorStop(0, 'rgba(255,255,255,' + (ha * 0.98).toFixed(3) + ')');
+          hg.addColorStop(0.26, 'rgba(' + sr + ',' + sg + ',' + sb + ',' + (ha * 0.72).toFixed(3) + ')');
+          hg.addColorStop(0.56, 'rgba(' + ar + ',' + ag + ',' + ab + ',' + (ha * 0.34).toFixed(3) + ')');
+          hg.addColorStop(1, 'rgba(' + ar + ',' + ag + ',' + ab + ',0)');
+          ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(head.x, head.y, hr, 0, Math.PI * 2); ctx.fill();
+          const fl = 24 * Math.max(0.75, sf) * ha;
+          ctx.strokeStyle = 'rgba(255,255,255,' + (ha * 0.92).toFixed(3) + ')';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(head.x - fl, head.y); ctx.lineTo(head.x + fl, head.y); ctx.moveTo(head.x, head.y - fl * 0.78); ctx.lineTo(head.x, head.y + fl * 0.78); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function setNightMode(next) {
+        lightsOff = next;
+        document.body.classList.toggle('lights-off', lightsOff);
+        if (lightsOff) {
+          const wide = isWideViewport();
+          spawnSparks(wide ? (motif === 'crystal-spruce' ? 0.285 : 0.27) : 0.5, wide ? (motif === 'crystal-spruce' ? 0.148 : 0.175) : 0.135, 22);
+        }
+      }
+
+      document.getElementById('corner-toggle').addEventListener('click', function () { setNightMode(!lightsOff); });
+      document.getElementById('tree-star-btn').addEventListener('click', function () { setNightMode(!lightsOff); });
+      document.getElementById('wish-cue-btn').addEventListener('click', function () { setNightMode(true); });
+
+      window.addEventListener('pointermove', function (e) {
+        if (!lightsOff) return;
+        spawnSparks(e.clientX / window.innerWidth, e.clientY / window.innerHeight, 2);
+      });
+
+      window.addEventListener('click', function (e) {
+        if (e.target.closest('button')) return;
+        const nextOff = !lightsOff;
+        if (nextOff) {
+          const x = e.clientX / window.innerWidth;
+          const y = e.clientY / window.innerHeight;
+          spawnSparks(x, y, 12);
+        }
+        setNightMode(nextOff);
+      });
+
+      function frame(now) {
+        const dt = Math.min(0.05, (now - lastNow) * 0.001);
+        lastNow = now;
+        const t = now * 0.001;
+        if (lightsOff) {
+          wishProgress = Math.min(1, wishProgress + dt / 4.2);
+        } else {
+          wishProgress = Math.max(0, wishProgress - dt / 1.1);
+        }
+
+        const darkness = smoothstep(0.18, 0.56, wishProgress);
+        const treeCascade = smoothstep(0.3, 0.84, wishProgress);
+        const skyCascade = smoothstep(0.34, 0.92, wishProgress);
+
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const minDim = Math.min(w, h);
+        const wide = isWideViewport();
+        const starNormX = wide ? (motif === 'crystal-spruce' ? 0.285 : 0.27) : 0.5;
+        const starNormY = wide ? (motif === 'crystal-spruce' ? 0.148 : 0.175) : (motif === 'crystal-spruce' ? 0.132 : 0.14);
+        const starX = starNormX * w;
+        const starY = starNormY * h;
+        ctx.clearRect(0, 0, w, h);
+
+        if (motif === 'crystal-spruce') {
+          drawCrystalSpruceHtml(w, h, minDim, wide, starX, starY, darkness, treeCascade, skyCascade, t);
+        } else if (darkness < 0.94) {
+          const dayA = 1 - darkness;
+          const topY = starY + 20;
+          const botY = wide ? h * 0.84 : h * 0.455;
+          const maxR = minDim * (wide ? 0.26 : 0.21);
+          drawDayTree(starX, topY, botY, maxR, dayA);
+          const warm = ctx.createRadialGradient(starX, starY, 2, starX, starY, 58);
+          warm.addColorStop(0, 'rgba(' + sr + ',' + sg + ',' + sb + ',' + (dayA * 0.28).toFixed(3) + ')');
+          warm.addColorStop(0.4, 'rgba(' + ar + ',' + ag + ',' + ab + ',' + (dayA * 0.13).toFixed(3) + ')');
+          warm.addColorStop(1, 'rgba(16,24,32,0)');
+          ctx.fillStyle = warm; ctx.beginPath(); ctx.arc(starX, starY, 58, 0, Math.PI * 2); ctx.fill();
+          for (let ring = 0; ring < 2; ring++) {
+            const rw = (t * 0.36 + ring * 0.5) % 1;
+            ctx.strokeStyle = 'rgba(16,24,32,' + (dayA * (1 - rw) * (1 - rw) * 0.2).toFixed(3) + ')';
+            ctx.beginPath(); ctx.arc(starX, starY, 24 + rw * 42, 0, Math.PI * 2); ctx.stroke();
+          }
+        }
+
+        const waveP = smoothstep(0.2, 0.68, wishProgress);
+        if (waveP > 0.01 && waveP < 0.99) {
+          const curR = waveP * Math.hypot(w, h) * 0.95;
+          const ra = Math.sin(waveP * Math.PI) * 0.78;
+          const rg = ctx.createRadialGradient(starX, starY, Math.max(0, curR - 90), starX, starY, curR + 26);
+          rg.addColorStop(0, 'rgba(' + ar + ',' + ag + ',' + ab + ',0)');
+          rg.addColorStop(0.85, 'rgba(255,255,255,' + (ra * 0.65).toFixed(3) + ')');
+          rg.addColorStop(1, 'rgba(' + ar + ',' + ag + ',' + ab + ',0)');
+          ctx.fillStyle = rg;
+          ctx.beginPath(); ctx.arc(starX, starY, curR + 26, 0, Math.PI * 2); ctx.fill();
+        }
+
+        drawHeroWishShootingStarHtml(w, h, wide, wishProgress, t);
+
+        if (wishProgress > 0.02) {
+          if (motif !== 'crystal-spruce' && skyCascade > 0.01) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'screen';
+            ctx.beginPath();
+            for (let i = 0; i <= 24; i++) {
+              const u = i / 24;
+              const y = h * 0.22 + Math.sin(u * Math.PI * 1.8 + t * 0.28) * h * 0.05;
+              if (i === 0) ctx.moveTo(u * w, y); else ctx.lineTo(u * w, y);
+            }
+            for (let i = 24; i >= 0; i--) {
+              const u = i / 24;
+              const y = h * 0.22 + Math.sin(u * Math.PI * 1.8 + t * 0.28) * h * 0.05 - h * 0.22 * Math.sin(u * Math.PI);
+              ctx.lineTo(u * w, y);
+            }
+            ctx.closePath();
+            const agd = ctx.createLinearGradient(0, h * 0.02, 0, h * 0.28);
+            agd.addColorStop(0, 'rgba(' + tr + ',' + tg + ',' + tb + ',0)');
+            agd.addColorStop(0.8, 'rgba(' + tr + ',' + tg + ',' + tb + ',' + (skyCascade * 0.16).toFixed(3) + ')');
+            agd.addColorStop(1, 'rgba(' + ar + ',' + ag + ',' + ab + ',0)');
+            ctx.fillStyle = agd; ctx.fill(); ctx.restore();
+
+            crystals.forEach(function (c, i) {
+              const dist = Math.min(1, Math.hypot(c.x - starNormX, c.y - starNormY) / 1.15);
+              const wake = smoothstep(dist * 0.62, dist * 0.62 + 0.3, skyCascade);
+              if (wake <= 0.01) return;
+              const pulse = 0.58 + 0.42 * Math.sin(t * c.speed + c.phase);
+              const py = i % 3 === 0 ? (c.y + t * c.drift) % 1 : c.y;
+              drawCrystal(c.x * w, py * h, c.size, c.color, wake * c.brightness * pulse, i % 32 === 0);
+            });
+          }
+
+          const hG = ctx.createRadialGradient(starX, starY, 0, starX, starY, 72);
+          hG.addColorStop(0, 'rgba(255,255,255,' + (darkness * 0.56).toFixed(2) + ')');
+          hG.addColorStop(0.35, 'rgba(' + sr + ',' + sg + ',' + sb + ',' + (darkness * 0.34).toFixed(2) + ')');
+          hG.addColorStop(1, 'rgba(' + ar + ',' + ag + ',' + ab + ',0)');
+          ctx.fillStyle = hG; ctx.beginPath(); ctx.arc(starX, starY, 72, 0, Math.PI * 2); ctx.fill();
+
+          if (motif !== 'hex-portal' && motif !== 'crystal-spruce') {
+            const topY = starY + 20;
+            const baseY = wide ? h * 0.84 : h * 0.455;
+            const maxR = minDim * (wide ? 0.26 : 0.21);
+            const spin = t * 0.38;
+            if (motif === 'snowglobe-orb') {
+              const orbR = minDim * (wide ? 0.31 : 0.21);
+              ctx.strokeStyle = 'rgba(' + ar + ',' + ag + ',' + ab + ',' + (smoothstep(0.2, 0.7, treeCascade) * 0.4).toFixed(3) + ')';
+              ctx.lineWidth = 1.6;
+              ctx.beginPath(); ctx.arc(starX, starY + orbR * 0.62, orbR, 0, Math.PI * 2); ctx.stroke();
+            }
+            for (let i = 0; i < 168; i++) {
+              const u = (i + 0.5) / 168;
+              const wake = smoothstep(u * 0.68, u * 0.68 + 0.22, treeCascade);
+              if (wake <= 0.01) continue;
+              const flare = Math.sin(wake * Math.PI) * (1 - smoothstep(0.92, 1.0, treeCascade));
+              const arm = i % 2;
+              const ang = u * Math.PI * 2 * (arm === 0 ? 4.4 : 3.6) + arm * Math.PI + spin;
+              const r = Math.pow(u, 0.94) * maxR * (0.86 + 0.14 * wake);
+              const z = Math.cos(ang);
+              const depth = 0.45 + 0.55 * ((z + 1) * 0.5);
+              const px = starX + Math.sin(ang) * r;
+              const py = topY + u * (baseY - topY) + z * r * 0.14 - (1 - wake) * 7;
+              const isOrn = i % 12 === 0 && z > 0.15;
+              const tw = 0.65 + 0.35 * Math.sin(t * 1.6 + i);
+              drawCrystal(px, py, (isOrn ? 2.6 : 1.45) * depth * (1 + flare * 0.55), flare > 0.45 || isOrn ? secondary : colors[i % colors.length], Math.min(1, wake * depth * tw + flare * 0.35), isOrn || flare > 0.5);
+            }
+          }
+
+          const autoU = ((t + 1.2) % 6.8) / 1.3;
+          const allMeteors = meteors.slice();
+          if (skyCascade > 0.4 && autoU >= 0 && autoU <= 1) {
+            allMeteors.push({ x0: 0.15, y0: 0.12, dx: 0.36, dy: 0.14, born: t - autoU * 1.3, dur: 1.3, color: secondary });
+          }
+          allMeteors.forEach(function (m) {
+            const u = (t - m.born) / m.dur;
+            if (u <= 0 || u >= 1) return;
+            const hx = (m.x0 + m.dx * u) * w, hy = (m.y0 + m.dy * u) * h;
+            const tl = 0.14 * Math.sin(u * Math.PI);
+            const tx = (m.x0 + m.dx * Math.max(0, u - tl)) * w, ty = (m.y0 + m.dy * Math.max(0, u - tl)) * h;
+            const fade = Math.sin(u * Math.PI) * skyCascade;
+            const grad = ctx.createLinearGradient(tx, ty, hx, hy);
+            grad.addColorStop(0, 'rgba(255,255,255,0)');
+            grad.addColorStop(1, 'rgba(255,255,255,' + fade.toFixed(2) + ')');
+            ctx.strokeStyle = grad; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(hx, hy); ctx.stroke();
+            drawCrystal(hx, hy, 2.5, m.color, fade, true);
+          });
+
+          for (let i = sparks.length - 1; i >= 0; i--) {
+            const sp = sparks[i];
+            const age = t - sp.born;
+            if (age > sp.life) { sparks.splice(i, 1); continue; }
+            const u = age / sp.life;
+            drawCrystal((sp.x + sp.vx * age) * w, (sp.y + sp.vy * age) * h, sp.size * (1 - u * 0.4), sp.color, (1 - u) * (1 - u) * Math.max(darkness, 0.5), sp.size > 2.2);
+          }
+
+          const scrimX = wide ? w * 0.7 : w * 0.5;
+          const scrimY = wide ? h * 0.52 : h * 0.7;
+          const scrim = ctx.createRadialGradient(scrimX, scrimY, minDim * 0.08, scrimX, scrimY, minDim * 0.52);
+          scrim.addColorStop(0, 'rgba(2,11,18,' + (skyCascade * 0.52).toFixed(2) + ')');
+          scrim.addColorStop(1, 'rgba(2,11,18,0)');
+          ctx.fillStyle = scrim; ctx.fillRect(0, 0, w, h);
+        }
+
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>

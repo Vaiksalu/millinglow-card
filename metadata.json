@@ -1,0 +1,8 @@
+{
+  "name": "Remix Million Glow — Logostuudio ja Visuaalne Identiteet",
+  "description": "Kaasaegne vektorlogosüsteem, päeva- ja öörežiimi visuaalid ning arhitektuursed rakendusnäited brändile Million Glow.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
